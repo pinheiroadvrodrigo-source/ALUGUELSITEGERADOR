@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import { SITE, waLink, googleBusca } from '../data/site';
+import { SITE, waLink } from '../data/site';
 import { SERVICOS } from '../data/servicos';
 import { LOCALIDADES } from '../data/localidades';
 const servicos = [...SERVICOS].sort((a, b) => a.ordemTicket - b.ordemTicket);
@@ -20,9 +20,6 @@ const ano = new Date().getFullYear();
         {SITE.email && <p>E-mail: <a href={`mailto:${SITE.email}`} data-track="cta_click" data-cta-position="email_rodape">{SITE.email}</a></p>}
         {SITE.responsavelTecnico && <p>Responsável técnico: {SITE.responsavelTecnico}</p>}
         <p>{SITE.horario}</p>
-        <a class="google-link" href={googleBusca} target="_blank" rel="noopener" aria-label={`Buscar ${SITE.marcaCompleta} no Google`} data-track="cta_click" data-cta-position="google_rodape">
-          <Icon name="google" /> Encontre-nos no Google
-        </a>
       </div>
       <div>
         <h2>Serviços</h2>

@@ -1,17 +1,28 @@
 ---
 // ESTIMATEFORM — não envia e-mail: monta a mensagem e abre o WhatsApp em nova aba;
-// a aba atual vai para /obrigado. 4 campos preenchíveis + serviço travado.
+// a aba atual vai para /obrigado. Pergunta potência, uso, dias, data, horas, tensão e extras.
 import Icon from './Icon.astro';
 import { SITE } from '../data/site';
-import { SERVICOS } from '../data/servicos';
 interface Props { localidade?: string; servico?: string; titulo?: string; headingTag?: 'h2' | 'p' }
 const { localidade = '', servico = '', titulo = 'Peça seu orçamento de gerador', headingTag = 'h2' } = Astro.props;
 const Tag = headingTag;
-const opcoes = [...SERVICOS].sort((a, b) => a.ordemTicket - b.ordemTicket).map((s) => s.nome);
+const USOS = ['Casamento, aniversário ou festa', 'Show, palco ou evento grande', 'Feira ou evento corporativo', 'Obra ou canteiro', 'Indústria, empresa ou comércio', 'Condomínio', 'Residência', 'Outro'];
+const KVAS = ['Não sei, me ajude a calcular', 'Até 25 kVA', '26 a 50 kVA', '51 a 100 kVA', '101 a 150 kVA', '151 a 250 kVA', '251 a 500 kVA', 'Acima de 500 kVA'];
+const DIAS = ['1 dia', '2 a 3 dias', '4 a 7 dias', '8 a 15 dias', '16 a 30 dias', 'Mais de 30 dias (mensal)', 'Reserva/standby (contingência)'];
+const HORAS = ['Até 6 h', '6 a 12 h', '12 a 24 h', 'Só se faltar energia'];
+const TENSOES = ['Não sei', '220 V monofásico', '220 V trifásico', '380 V trifásico'];
+const EXTRAS = ['Cabos e quadros de distribuição', 'Chave de transferência (QTA)', 'Técnico durante o uso', 'Combustível incluso'];
+const mapa: Record<string, string> = {
+  'industrial': 'Indústria, empresa ou comércio', 'empresas': 'Indústria, empresa ou comércio',
+  'eventos': 'Show, palco ou evento grande', 'festas': 'Casamento, aniversário ou festa',
+  'obras': 'Obra ou canteiro', 'condom': 'Condomínio', 'residencial': 'Residência',
+};
+const sv = servico.toLowerCase();
+const usoPadrao = Object.entries(mapa).find(([k]) => sv.includes(k))?.[1] ?? USOS[0];
 ---
 <form class="estimate" id="orcamento" data-wa-form data-telefone={SITE.whatsapp} data-marca={SITE.marcaCompleta} novalidate>
   <Tag class="estimate__title">{titulo}</Tag>
-  <p class="estimate__sub">Preencha e a conversa abre no WhatsApp já com os seus dados. Resposta no mesmo dia útil.</p>
+  <p class="estimate__sub">Aluguel ou compra: preencha e a conversa abre no WhatsApp já com os seus dados. Resposta no mesmo dia útil.</p>
   <div class="field">
     <label for="f-nome">Nome</label>
     <input id="f-nome" name="nome" required autocomplete="name" />
@@ -26,20 +37,63 @@ const opcoes = [...SERVICOS].sort((a, b) => a.ordemTicket - b.ordemTicket).map((
       <input id="f-local" name="local" required value={localidade} autocomplete="address-level2" />
     </div>
   </div>
-  <div class="field">
-    <label for="f-serv">Serviço</label>
-    {servico ? (
-      <input id="f-serv" name="servico" value={servico} readonly class="locked" />
-    ) : (
-      <select id="f-serv" name="servico">
-        {opcoes.map((o) => <option>{o}</option>)}
+  <fieldset class="field interesse">
+    <legend>Você quer:</legend>
+    <div class="pills">
+      <label><input type="radio" name="interesse" value="Alugar" checked /><span>Alugar</span></label>
+      <label><input type="radio" name="interesse" value="Comprar" /><span>Comprar</span></label>
+      <label><input type="radio" name="interesse" value="Avaliar os dois" /><span>Avaliar os dois</span></label>
+    </div>
+  </fieldset>
+  <div class="field-row">
+    <div class="field">
+      <label for="f-uso">Tipo de uso</label>
+      <select id="f-uso" name="uso">
+        {USOS.map((o) => <option selected={o === usoPadrao}>{o}</option>)}
       </select>
-    )}
+    </div>
+    <div class="field">
+      <label for="f-kva">Potência (kVA)</label>
+      <select id="f-kva" name="kva">
+        {KVAS.map((o) => <option>{o}</option>)}
+      </select>
+    </div>
   </div>
+  <div class="field-row">
+    <div class="field" data-so-aluguel>
+      <label for="f-dias">Dias de aluguel</label>
+      <select id="f-dias" name="dias">
+        {DIAS.map((o) => <option>{o}</option>)}
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-data" data-label-data>Data de início</label>
+      <input id="f-data" name="data" type="date" />
+    </div>
+  </div>
+  <div class="field-row">
+    <div class="field">
+      <label for="f-horas">Horas de uso por dia</label>
+      <select id="f-horas" name="horas">
+        {HORAS.map((o) => <option>{o}</option>)}
+      </select>
+    </div>
+    <div class="field">
+      <label for="f-tensao">Tensão</label>
+      <select id="f-tensao" name="tensao">
+        {TENSOES.map((o) => <option>{o}</option>)}
+      </select>
+    </div>
+  </div>
+  <fieldset class="field extras">
+    <legend>Precisa também de:</legend>
+    {EXTRAS.map((o) => <label class="check"><input type="checkbox" name="extras" value={o} /> <span>{o}</span></label>)}
+  </fieldset>
   <div class="field">
-    <label for="f-msg">O que precisa ligar? <span style="font-weight:400;color:var(--text-muted)">(opcional)</span></label>
-    <textarea id="f-msg" name="mensagem" rows="3" placeholder="Ex.: 2 elevadores e bombas, por 8 horas, no dia 12"></textarea>
+    <label for="f-msg">O que vai ligar? <span style="font-weight:400;color:var(--text-muted)">(opcional)</span></label>
+    <textarea id="f-msg" name="mensagem" rows="2" placeholder="Ex.: som, iluminação e 2 freezers; ou 2 elevadores e bombas"></textarea>
   </div>
+  {servico && <input type="hidden" name="servico" value={servico} />}
   <label class="consent">
     <input type="checkbox" name="consent" required />
     <span>Autorizo o contato e o compartilhamento dos meus dados com a locadora parceira que atende a minha região, conforme a <a href="/politica-de-privacidade">Política de Privacidade</a>.</span>
@@ -61,6 +115,14 @@ const opcoes = [...SERVICOS].sort((a, b) => a.ordemTicket - b.ordemTicket).map((
   });
   document.querySelectorAll<HTMLFormElement>('[data-wa-form]').forEach((form) => {
     let started = false;
+    // Compra: esconde "dias de aluguel" e troca o rótulo da data
+    const ajusta = () => {
+      const compra = (form.querySelector<HTMLInputElement>('input[name=interesse]:checked')?.value) === 'Comprar';
+      form.querySelectorAll<HTMLElement>('[data-so-aluguel]').forEach((el) => (el.hidden = compra));
+      const lb = form.querySelector<HTMLElement>('[data-label-data]');
+      if (lb) lb.textContent = compra ? 'Para quando precisa' : 'Data de início';
+    };
+    form.querySelectorAll('input[name=interesse]').forEach((r) => r.addEventListener('change', ajusta));
     const erro = form.querySelector<HTMLElement>('[data-form-erro]')!;
     form.addEventListener('input', () => {
       if (started) return;
@@ -73,6 +135,8 @@ const opcoes = [...SERVICOS].sort((a, b) => a.ordemTicket - b.ordemTicket).map((
       const nome = String(f.get('nome') || '').trim();
       const tel = String(f.get('telefone_cliente') || '').replace(/\D/g, '');
       const local = String(f.get('local') || '').trim();
+      const data = String(f.get('data') || '');
+      const compra = f.get('interesse') === 'Comprar';
       if (!nome || tel.length < 10 || !local || !f.get('consent')) {
         erro.hidden = false;
         erro.textContent = 'Preencha nome, WhatsApp com DDD e cidade, e marque a autorização para continuar.';
@@ -86,10 +150,20 @@ const opcoes = [...SERVICOS].sort((a, b) => a.ordemTicket - b.ordemTicket).map((
         `*Nome:* ${nome}`,
         `*WhatsApp:* ${f.get('telefone_cliente')}`,
         `*Local:* ${local}`,
-        `*Serviço:* ${f.get('servico')}`,
+        '',
+        `*Quer:* ${String(f.get('interesse')).toUpperCase()}`,
+        `*Tipo de uso:* ${f.get('uso')}`,
+        `*Potência:* ${f.get('kva')}`,
+        ...(compra ? [] : [`*Dias de aluguel:* ${f.get('dias')}`]),
+        `*${compra ? 'Precisa para' : 'Início'}:* ${data ? data.split('-').reverse().join('/') : 'a combinar'}`,
+        `*Horas por dia:* ${f.get('horas')}`,
+        `*Tensão:* ${f.get('tensao')}`,
       ];
+      const extras = f.getAll('extras').map(String);
+      if (extras.length) linhas.push(`*Precisa também:* ${extras.join(', ')}`);
+      if (f.get('servico')) linhas.push(`*Página do serviço:* ${f.get('servico')}`);
       const msg = String(f.get('mensagem') || '').trim();
-      if (msg) linhas.push('', '*O que precisa ligar:*', msg.slice(0, 600));
+      if (msg) linhas.push('', '*O que vai ligar:*', msg.slice(0, 600));
       linhas.push('━━━━━━━━━━━━━━━━━━━━', `*Página:* ${location.pathname}`, `*Enviado:* ${agora}`);
       const url = `https://wa.me/${form.dataset.telefone}?text=${encodeURIComponent(linhas.join('\n'))}`;
 
